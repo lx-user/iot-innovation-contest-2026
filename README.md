@@ -100,6 +100,13 @@ start_judge.bat
 
 首次登录使用默认账号 `admin` / `admin123`，登录后请立即在页面修改密码。
 
+后端改动后建议跑一遍集成测试（12 项，覆盖判定联动、安全联锁与 MQTT 线格式）：
+
+```bash
+cd 后端
+.venv\Scripts\python.exe tests\test_integration.py
+```
+
 ---
 
 ## 五、通信协议

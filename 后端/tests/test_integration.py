@@ -11,7 +11,7 @@ BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT_DIR = os.path.dirname(BACKEND_DIR)
 sys.path.insert(0, BACKEND_DIR)
 sys.path.insert(0, os.path.join(ROOT_DIR, 'bridge'))
-sys.path.insert(0, os.path.join(ROOT_DIR, '模拟智能判定服务', '模拟智能判定服务'))
+sys.path.insert(0, os.path.join(ROOT_DIR, '模拟智能判定服务'))
 
 import models
 import server
