@@ -1,0 +1,22 @@
+# ===== 从 .gitignore 复制过来的内容（.easignore 会覆盖 .gitignore，必须自己抄）=====
+node_modules/
+.expo/
+android/.gradle/
+android/app/build/
+android/build/
+*.apk
+*.aab
+
+# ===== EAS Build 不需要的东西 =====
+# 原生目录：本工程走 EAS 云构建，由 Prebuild 现场生成
+/android
+/ios
+
+# 依赖缓存 / 日志 / 编辑器
+.metro-health-check*
+npm-debug.log*
+yarn-error.log*
+yarn-debug.log*
+.idea/
+.vscode/
+*.tsbuildinfo

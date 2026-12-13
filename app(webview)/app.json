@@ -1,0 +1,41 @@
+{
+  "expo": {
+    "name": "水循环监控系统",
+    "slug": "water-monitor-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "backgroundColor": "#007AFF"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.watermonitor.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#007AFF"
+      },
+      "package": "com.watermonitor.app",
+      "ndkVersion": "26.1.10909125",
+      "usesCleartextTraffic": true,
+      "newArchEnabled": false
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-asset",
+      "expo-font",
+      "./plugins/withCleartextTraffic"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "5f89a0cf-9b53-4a20-940c-8e5f70f4adb3"
+      }
+    },
+    "owner": "lx92"
+  }
+}

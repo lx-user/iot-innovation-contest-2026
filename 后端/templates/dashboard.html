@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水循环监控系统 - 大屏展示</title>
+    <script src="/static/echarts.min.js"></script>
+    <script src="/static/socket.io.min.js"></script>
+    <style>
+        :root {
+            --bg-start: #eef2f3;
+            --bg-mid: #f7f9f8;
+            --bg-end: #eef2f3;
+            --glass-bg: rgba(255, 255, 255, 0.72);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --glass-shadow: 0 8px 32px rgba(31, 38, 135, 0.08);
+            --blur: 20px;
+            --text: #1a1a2e;
+            --text-secondary: #6b7280;
+            --primary: #176b87;
+            --primary-light: rgba(23, 107, 135, 0.12);
+            --green: #10b981;
+            --green-light: rgba(16, 185, 129, 0.12);
+            --red: #ef4444;
+            --red-light: rgba(239, 68, 68, 0.12);
+            --amber: #f59e0b;
+            --amber-light: rgba(245, 158, 11, 0.12);
+            --radius: 8px;
+            --radius-sm: 6px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-mid);
+            background-attachment: fixed;
+            color: var(--text);
+        }
+
+        .dashboard {
+            display: flex;
+            flex-direction: column;
+            width: 100vw;
+            height: 100vh;
+            padding: 16px;
+            gap: 16px;
+        }
+
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(var(--blur));
+            -webkit-backdrop-filter: blur(var(--blur));
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            box-shadow: var(--glass-shadow);
+        }
+
+        /* 顶部栏 */
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 24px;
+            flex-shrink: 0;
+        }
+
+        .top-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .top-center {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .device-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .status-dot::after {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 50%;
+            animation: pulse-ring 2s infinite;
+        }
+
+        .dot-green { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.5); }
+        .dot-green::after { background: rgba(16, 185, 129, 0.2); }
+        .dot-red { background: var(--red); box-shadow: 0 0 8px rgba(239, 68, 68, 0.5); }
+        .dot-red::after { background: rgba(239, 68, 68, 0.2); }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        .tag {
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .tag-green { background: var(--green-light); color: var(--green); }
+        .tag-red { background: var(--red-light); color: var(--red); }
+        .tag-primary { background: var(--primary-light); color: var(--primary); }
+        .tag-amber { background: var(--amber-light); color: var(--amber); }
+
+        .clock {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 2px;
+        }
+
+        /* 报警横幅 */
+        .alarm-banner {
+            display: none;
+            padding: 14px 24px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--red);
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            flex-shrink: 0;
+            letter-spacing: 2px;
+        }
+        .alarm-banner.show { display: block; }
+
+        /* 数据卡片 */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            flex-shrink: 0;
+        }
+
+        .card {
+            padding: 24px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(31, 38, 135, 0.15);
+        }
+
+        .card-icon { font-size: 36px; margin-bottom: 10px; }
+        .card-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+        .card-value {
+            font-size: 72px;
+            font-weight: 700;
+            line-height: 1.1;
+            font-variant-numeric: tabular-nums;
+        }
+        .card-temp .card-value { color: var(--primary); }
+        .card-flow .card-value { color: var(--green); }
+        .card-pressure .card-value { color: #8b5cf6; }
+        .card-unit { font-size: 18px; color: var(--text-secondary); margin-top: 4px; }
+        .card-stats { font-size: 13px; color: var(--text-secondary); margin-top: 10px; }
+
+        .card.alarm-active {
+            border-color: rgba(239, 68, 68, 0.3);
+            background: rgba(239, 68, 68, 0.05);
+        }
+        .card.alarm-active .card-value { color: var(--red); }
+
+        /* 图表 */
+        .chart-section {
+            flex: 1;
+            min-height: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .chart-header h2 { font-size: 18px; font-weight: 600; }
+
+        .device-tabs { display: flex; gap: 8px; }
+        .device-tab {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            background: rgba(255, 255, 255, 0.5);
+            color: var(--text-secondary);
+            transition: all 0.2s;
+        }
+        .device-tab.active {
+            background: linear-gradient(135deg, var(--primary), #764ba2);
+            border-color: transparent;
+            color: #fff;
+        }
+
+        .chart-container {
+            flex: 1;
+            min-height: 0;
+        }
+
+        /* 底部状态栏 */
+        .bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 24px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+        }
+
+        .rotate-hint {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .rotate-progress {
+            width: 80px;
+            height: 4px;
+            background: rgba(0, 0, 0, 0.06);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .rotate-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), #764ba2);
+            width: 0%;
+            transition: width 0.3s linear;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="top-bar glass">
+            <div class="top-title">🌊 水循环监控系统</div>
+            <div class="top-center">
+                <div class="device-indicator">
+                    <span class="status-dot dot-red" id="status-dot"></span>
+                    <span id="device-name">等待设备连接...</span>
+                </div>
+                <span class="tag tag-primary" id="event-tag">暂无数据</span>
+                <span class="tag tag-amber" id="mode-tag">暂无数据</span>
+            </div>
+            <div class="clock" id="clock">00:00:00</div>
+        </div>
+
+        <div class="alarm-banner glass" id="alarm-banner">
+            <span id="alarm-text"></span>
+        </div>
+
+        <div class="cards">
+            <div class="card glass card-temp" id="temp-card">
+                <div class="card-icon">🌡️</div>
+                <div class="card-label">平均温度</div>
+                <div class="card-value" id="temp-value">--</div>
+                <div class="card-unit">°C</div>
+                <div class="card-stats" id="temp-stats">进水: -- / 出水: --</div>
+            </div>
+            <div class="card glass card-flow" id="flow-card">
+                <div class="card-icon">💧</div>
+                <div class="card-label">流量</div>
+                <div class="card-value" id="flow-value">--</div>
+                <div class="card-unit">L/min</div>
+                <div class="card-stats" id="flow-stats">平均: -- / 最低: -- / 最高: --</div>
+            </div>
+            <div class="card glass card-pressure" id="pressure-card">
+                <div class="card-icon">📊</div>
+                <div class="card-label">压力</div>
+                <div class="card-value" id="pressure-value">--</div>
+                <div class="card-unit">kPa</div>
+                <div class="card-stats" id="pressure-stats">平均: -- / 最低: -- / 最高: --</div>
+            </div>
+        </div>
+
+        <div class="chart-section glass">
+            <div class="chart-header">
+                <h2>📈 实时趋势</h2>
+                <div class="device-tabs" id="device-tabs"></div>
+            </div>
+            <div class="chart-container" id="trend-chart"></div>
+        </div>
+
+        <div class="bottom-bar glass">
+            <div class="rotate-hint" id="rotate-hint" style="visibility: hidden;">
+                <span>设备轮播中</span>
+                <div class="rotate-progress"><div class="rotate-progress-bar" id="rotate-bar"></div></div>
+                <span id="rotate-countdown">10s</span>
+            </div>
+            <div id="ws-status">WebSocket: 连接中...</div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        'use strict';
+
+        const CHART_MAX_POINTS = 60;
+        const ROTATE_INTERVAL = 10000;
+
+        let devices = [];
+        let currentDeviceIndex = 0;
+        let currentDeviceId = null;
+        let rotateTimer = null;
+        let rotateCountdown = ROTATE_INTERVAL / 1000;
+        let rotateCountdownTimer = null;
+        let chart = null;
+        let socket = null;
+        let token = localStorage.getItem('access_token') || '';
+        let chartDataCache = {};
+
+        // 时钟
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').textContent =
+                String(now.getHours()).padStart(2, '0') + ':' +
+                String(now.getMinutes()).padStart(2, '0') + ':' +
+                String(now.getSeconds()).padStart(2, '0');
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // ECharts 初始化
+        function initChart() {
+            const chartDom = document.getElementById('trend-chart');
+            chart = echarts.init(chartDom);
+
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: 'rgba(0, 0, 0, 0.05)',
+                    textStyle: { color: '#1a1a2e' }
+                },
+                legend: {
+                    data: ['进水温度', '出水温度', '流量', '压力'],
+                    textStyle: { color: '#6b7280', fontSize: 14 },
+                    top: 0
+                },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '40px', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: [],
+                    axisLine: { lineStyle: { color: 'rgba(0,0,0,0.1)' } },
+                    axisLabel: { color: '#6b7280', fontSize: 12 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { show: false },
+                    splitLine: { lineStyle: { color: 'rgba(0,0,0,0.04)' } },
+                    axisLabel: { color: '#6b7280' }
+                },
+                series: [
+                    { name: '进水温度', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 2.5 }, areaStyle: { color: 'rgba(102, 126, 234, 0.1)' }, itemStyle: { color: '#667eea' } },
+                    { name: '出水温度', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 2.5 }, areaStyle: { color: 'rgba(245, 158, 11, 0.1)' }, itemStyle: { color: '#f59e0b' } },
+                    { name: '流量', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 2.5 }, areaStyle: { color: 'rgba(16, 185, 129, 0.1)' }, itemStyle: { color: '#10b981' } },
+                    { name: '压力', type: 'line', smooth: true, symbol: 'none', lineStyle: { width: 2.5 }, areaStyle: { color: 'rgba(139, 92, 246, 0.1)' }, itemStyle: { color: '#8b5cf6' } }
+                ],
+                animation: false
+            };
+            chart.setOption(option);
+            window.addEventListener('resize', () => chart.resize());
+        }
+        initChart();
+
+        function getOrCreateCache(deviceId) {
+            if (!chartDataCache[deviceId]) {
+                chartDataCache[deviceId] = { labels: [], tempIn: [], tempOut: [], flow: [], pressure: [] };
+            }
+            return chartDataCache[deviceId];
+        }
+
+        function fmtNumber(value, digits) {
+            if (value === null || value === undefined || value === '') return '--';
+            const num = Number(value);
+            return Number.isFinite(num) ? num.toFixed(digits) : '--';
+        }
+
+        function formatPressure(kpa) {
+            const n = Number(kpa);
+            return Number.isFinite(n) ? n.toFixed(1) : '--';
+        }
+
+        function tempInOf(data) { return data.temperature_in !== undefined ? data.temperature_in : data.temperature; }
+        function tempOutOf(data) { return data.temperature_out !== undefined ? data.temperature_out : data.temperature; }
+
+        function pushChartData(deviceId, data) {
+            const cache = getOrCreateCache(deviceId);
+            const timeLabel = data.timestamp ? data.timestamp.split(' ')[1] || data.timestamp : new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            cache.labels.push(timeLabel);
+            cache.tempIn.push(tempInOf(data));
+            cache.tempOut.push(tempOutOf(data));
+            cache.flow.push(data.flow);
+            cache.pressure.push(data.pressure);
+            if (cache.labels.length > CHART_MAX_POINTS) {
+                cache.labels.shift();
+                cache.tempIn.shift();
+                cache.tempOut.shift();
+                cache.flow.shift();
+                cache.pressure.shift();
+            }
+        }
+
+        function refreshChart() {
+            if (!chart || !currentDeviceId) return;
+            const cache = getOrCreateCache(currentDeviceId);
+            chart.setOption({
+                xAxis: { data: cache.labels },
+                series: [
+                    { data: cache.tempIn },
+                    { data: cache.tempOut },
+                    { data: cache.flow },
+                    { data: cache.pressure }
+                ]
+            });
+        }
+
+        // 设备轮播
+        function startRotation() {
+            if (devices.length <= 1) {
+                document.getElementById('rotate-hint').style.visibility = 'hidden';
+                return;
+            }
+            document.getElementById('rotate-hint').style.visibility = 'visible';
+            clearInterval(rotateTimer);
+            clearInterval(rotateCountdownTimer);
+            rotateCountdown = ROTATE_INTERVAL / 1000;
+            updateRotateCountdown();
+            rotateCountdownTimer = setInterval(() => {
+                rotateCountdown--;
+                if (rotateCountdown < 0) rotateCountdown = ROTATE_INTERVAL / 1000;
+                updateRotateCountdown();
+            }, 1000);
+            rotateTimer = setInterval(() => {
+                currentDeviceIndex = (currentDeviceIndex + 1) % devices.length;
+                switchToDevice(devices[currentDeviceIndex]);
+                rotateCountdown = ROTATE_INTERVAL / 1000;
+            }, ROTATE_INTERVAL);
+        }
+
+        function updateRotateCountdown() {
+            document.getElementById('rotate-countdown').textContent = rotateCountdown + 's';
+            const pct = ((ROTATE_INTERVAL / 1000 - rotateCountdown) / (ROTATE_INTERVAL / 1000)) * 100;
+            document.getElementById('rotate-bar').style.width = pct + '%';
+        }
+
+        function switchToDevice(device) {
+            currentDeviceId = device.id;
+            document.getElementById('device-name').textContent = device.device_name || '未知设备';
+            updateDeviceTabs();
+            refreshChart();
+            if (socket && socket.connected) socket.emit('subscribe', { device_id: device.id });
+            loadStats(device.id);
+        }
+
+        function updateDeviceTabs() {
+            const container = document.getElementById('device-tabs');
+            container.innerHTML = '';
+            devices.forEach((dev, idx) => {
+                const tab = document.createElement('button');
+                tab.className = 'device-tab' + (dev.id === currentDeviceId ? ' active' : '');
+                tab.textContent = dev.device_name || ('设备 ' + dev.id);
+                tab.addEventListener('click', () => {
+                    currentDeviceIndex = idx;
+                    switchToDevice(dev);
+                    clearInterval(rotateTimer);
+                    clearInterval(rotateCountdownTimer);
+                    rotateCountdown = ROTATE_INTERVAL / 1000;
+                    startRotation();
+                });
+                container.appendChild(tab);
+            });
+        }
+
+        function authHeaders() {
+            const h = { 'Content-Type': 'application/json' };
+            if (token) h['Authorization'] = 'Bearer ' + token;
+            return h;
+        }
+
+        // 免登录 token：先取本地 JWT，没有再请求只读 Dashboard token
+        async function ensureToken() {
+            if (token) return;                       // 已登录，用 JWT
+            try {
+                const resp = await fetch('/api/dashboard/token', { method: 'GET' });
+                if (!resp.ok) return;
+                const json = await resp.json();
+                if (json.data && json.data.token) token = json.data.token;
+            } catch (e) {}
+        }
+
+        async function loadDevices() {
+            await ensureToken();
+            try {
+                const resp = await fetch('/api/dashboard/devices', { headers: authHeaders() });
+                if (!resp.ok) return [];
+                const json = await resp.json();
+                return json.data || json || [];
+            } catch (e) { return []; }
+        }
+
+        async function loadStats(deviceId) {
+            try {
+                const resp = await fetch('/api/dashboard/devices/' + deviceId + '/stats?hours=1', { headers: authHeaders() });
+                if (!resp.ok) return;
+                const json = await resp.json();
+                const stats = json.data || json;
+                if (stats.temperature_in || stats.temperature_out) {
+                    const tempIn = stats.temperature_in || stats.temperature;
+                    const tempOut = stats.temperature_out || stats.temperature;
+                    document.getElementById('temp-stats').textContent = '进水: ' + tempIn.avg + ' / 出水: ' + tempOut.avg;
+                }
+                if (stats.flow) {
+                    document.getElementById('flow-stats').textContent = '平均: ' + stats.flow.avg + ' / 最低: ' + stats.flow.min + ' / 最高: ' + stats.flow.max;
+                }
+                if (stats.pressure) {
+                    document.getElementById('pressure-stats').textContent = '平均: ' + formatPressure(stats.pressure.avg) + ' / 最低: ' + formatPressure(stats.pressure.min) + ' / 最高: ' + formatPressure(stats.pressure.max);
+                }
+            } catch (e) {}
+        }
+
+        function updateDisplay(payload) {
+            const data = payload.data;
+            const alarm = payload.alarm || {};
+
+            document.getElementById('temp-value').textContent = fmtNumber(data.temperature, 1);
+            document.getElementById('temp-stats').textContent = '进水: ' + fmtNumber(tempInOf(data), 1) + ' / 出水: ' + fmtNumber(tempOutOf(data), 1);
+            document.getElementById('flow-value').textContent = fmtNumber(data.flow, 1);
+            document.getElementById('pressure-value').textContent = data.pressure !== undefined ? formatPressure(data.pressure) : '--';
+
+            const eventTag = document.getElementById('event-tag');
+            const hasData = data.temperature !== null && data.temperature !== undefined;
+            eventTag.textContent = hasData ? (data.event || '正常') : '暂无数据';
+            eventTag.className = 'tag ' + (!hasData ? 'tag-primary' : ((data.event && data.event !== '正常') ? 'tag-red' : 'tag-green'));
+
+            const modeTag = document.getElementById('mode-tag');
+            modeTag.textContent = hasData ? '数据' + (payload.connected ? '在线' : '离线') : '暂无数据';
+            modeTag.className = 'tag ' + (payload.connected ? 'tag-green' : 'tag-amber');
+
+            const dot = document.getElementById('status-dot');
+            dot.className = 'status-dot ' + (payload.connected ? 'dot-green' : 'dot-red');
+
+            pushChartData(payload.device_id, data);
+            if (payload.device_id === currentDeviceId) {
+                refreshChart();
+                handleAlarm(alarm);
+            }
+        }
+
+        function handleAlarm(alarm) {
+            const banner = document.getElementById('alarm-banner');
+            const alarmText = document.getElementById('alarm-text');
+            const tempCard = document.getElementById('temp-card');
+            const flowCard = document.getElementById('flow-card');
+            const pressureCard = document.getElementById('pressure-card');
+
+            let messages = [];
+            if (alarm.temp_high) { messages.push('温度过高'); tempCard.classList.add('alarm-active'); }
+            else if (alarm.temp_low) { messages.push('温度过低'); tempCard.classList.add('alarm-active'); }
+            else { tempCard.classList.remove('alarm-active'); }
+            if (alarm.pressure_high) { messages.push('压力过高'); pressureCard.classList.add('alarm-active'); }
+            else { pressureCard.classList.remove('alarm-active'); }
+            if (alarm.flow_low) { messages.push('流量过低'); flowCard.classList.add('alarm-active'); }
+            else { flowCard.classList.remove('alarm-active'); }
+
+            if (messages.length > 0) {
+                alarmText.textContent = '⚠ 报警: ' + messages.join('  |  ');
+                banner.classList.add('show');
+            } else {
+                banner.classList.remove('show');
+            }
+        }
+
+        function connectSocket() {
+            const wsStatus = document.getElementById('ws-status');
+            socket = io({ transports: ['websocket', 'polling'], reconnection: true, reconnectionDelay: 2000 });
+
+            socket.on('connect', () => {
+                wsStatus.textContent = 'WebSocket: 已连接';
+                wsStatus.style.color = '#10b981';
+                if (currentDeviceId) socket.emit('subscribe', { device_id: currentDeviceId });
+            });
+            socket.on('disconnect', () => {
+                wsStatus.textContent = 'WebSocket: 已断开';
+                wsStatus.style.color = '#ef4444';
+            });
+            socket.on('sensor_update', (payload) => {
+                const known = devices.some(d => d.id === payload.device_id);
+                if (!known && devices.length === 0) {
+                    devices = [{ id: payload.device_id, device_name: '设备 ' + payload.device_id }];
+                    currentDeviceIndex = 0;
+                    switchToDevice(devices[0]);
+                    startRotation();
+                }
+                updateDisplay(payload);
+            });
+            socket.on('connect_error', () => {
+                wsStatus.textContent = 'WebSocket: 连接错误';
+                wsStatus.style.color = '#f59e0b';
+            });
+        }
+
+        async function loadHistoryData(deviceId) {
+            try {
+                const resp = await fetch('/api/dashboard/devices/' + deviceId + '/data?per_page=' + CHART_MAX_POINTS, { headers: authHeaders() });
+                if (!resp.ok) return;
+                const json = await resp.json();
+                // API返回格式: {success, data: {data: [...], pagination: {...}}}
+                const rows = (json.data && json.data.data) ? json.data.data : [];
+                if (!Array.isArray(rows) || rows.length === 0) return;
+                // 按时间正序排列（API返回的是倒序）
+                rows.reverse();
+                rows.forEach(function(row) { pushChartData(deviceId, row); });
+                refreshChart();
+            } catch (e) { console.warn('加载历史数据失败:', e); }
+        }
+
+        async function init() {
+            devices = await loadDevices();
+            if (devices.length > 0) {
+                currentDeviceIndex = 0;
+                switchToDevice(devices[0]);
+                // 加载历史数据填充图表
+                await loadHistoryData(devices[0].id);
+                startRotation();
+            } else {
+                document.getElementById('device-name').textContent = '等待数据推送...';
+            }
+            connectSocket();
+            setInterval(() => { if (currentDeviceId) loadStats(currentDeviceId); }, 30000);
+        }
+
+        init();
+    })();
+    </script>
+</body>
+</html>

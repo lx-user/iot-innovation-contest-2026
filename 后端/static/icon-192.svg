@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0f8b8d;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0a6f71;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="32" fill="url(#bg)"/>
+  <g transform="translate(96,96)">
+    <!-- 水滴 -->
+    <path d="M0,-60 C20,-30 40,0 40,20 C40,42 22,60 0,60 C-22,60 -40,42 -40,20 C-40,0 -20,-30 0,-60Z" fill="white" opacity="0.9"/>
+    <!-- 波浪 -->
+    <path d="M-50,30 Q-35,15 -20,30 Q-5,45 10,30 Q25,15 40,30 Q55,45 60,30" fill="none" stroke="white" stroke-width="6" stroke-linecap="round"/>
+    <path d="M-50,50 Q-35,35 -20,50 Q-5,65 10,50 Q25,35 40,50 Q55,65 60,50" fill="none" stroke="white" stroke-width="6" stroke-linecap="round" opacity="0.6"/>
+  </g>
+</svg>

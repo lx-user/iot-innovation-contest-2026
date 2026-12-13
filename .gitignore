@@ -1,0 +1,61 @@
+# ========== 本地归档（历史提交包、参考资料，不入库） ==========
+_归档/
+
+# ========== AI 工具与工作区元数据 ==========
+.workbuddy/
+.claude/
+.idea/
+.vscode/
+*.code-workspace
+
+# ========== Python ==========
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# 运行期配置与数据库（含账号信息，用 .example 代替）
+后端/config.env
+后端/data.db
+*.db-journal
+*.db-wal
+
+# ========== Keil / STM32 构建产物 ==========
+底层水循环/Objects/
+底层水循环/Listings/
+底层水循环/DebugConfig/
+*.uvguix.*
+*.axf
+*.hex
+*.bin
+*.map
+*.lst
+*.o
+*.d
+*.crf
+*.dep
+*.lnp
+*.sct
+*.htm
+*.tra
+
+# ========== 前端 / RN ==========
+node_modules/
+.expo/
+dist/
+*.apk
+*.aab
+
+# ========== 系统与临时文件 ==========
+.DS_Store
+Thumbs.db
+desktop.ini
+*.zip
+*.rar
+*.7z
+*.log
+~$*
+*.tmp
+*.bak

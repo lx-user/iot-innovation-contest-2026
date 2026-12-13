@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水循环监控系统</title>
+    <meta name="theme-color" content="#4158d0">
+    <script src="/static/echarts.min.js"></script>
+    <script src="/static/socket.io.min.js"></script>
+    <link rel="stylesheet" href="/static/css/style.css?v=20260919a">
+</head>
+<body>
+<div class="layout">
+
+    <!-- 侧边导航栏 -->
+    <aside class="sidebar">
+        <div class="logo">
+            <span class="logo-icon"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 1 1-13 0C5.5 9.7 12 2.7 12 2.7z"/></svg></span>
+            <span class="logo-text">水循环监控系统</span>
+        </div>
+
+        <nav class="nav-tabs">
+            <button class="nav-btn active" data-page="overview" onclick="switchTab('overview')">
+                <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span><span class="nav-text">总览</span>
+            </button>
+            <button class="nav-btn" data-page="judge" onclick="switchTab('judge')">
+                <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></span><span class="nav-text">智能判定</span>
+            </button>
+            <button class="nav-btn" data-page="history" onclick="switchTab('history')">
+                <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></span><span class="nav-text">历史查询</span>
+            </button>
+            <button class="nav-btn" data-page="devices" onclick="switchTab('devices')">
+                <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="nav-text">数据导出</span>
+            </button>
+        </nav>
+
+        <!-- 水槽列表：快速查看各水槽详情 -->
+        <div class="tank-list">
+            <div class="tank-list-title">水槽</div>
+            <button class="tank-list-item" data-tank="1" onclick="openTankDetail(1)">
+                <span class="tank-dot tank-dot-01"></span>
+                <span class="tank-list-name">水槽 01 · 进水</span>
+                <span class="tank-list-temp num" id="side-temp1">--°</span>
+            </button>
+            <button class="tank-list-item" data-tank="2" onclick="openTankDetail(2)">
+                <span class="tank-dot tank-dot-02"></span>
+                <span class="tank-list-name">水槽 02 · 出水</span>
+                <span class="tank-list-temp num" id="side-temp2">--°</span>
+            </button>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="nav-icon-btn" onclick="showAlarmConfig()" title="报警配置">
+                <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="nav-text">报警配置</span>
+            </button>
+            <button class="nav-icon-btn" onclick="showAlarmHistory()" title="报警记录">
+                <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span><span class="nav-text">报警记录</span>
+            </button>
+            <button class="nav-icon-btn logout-btn" onclick="logout()">
+                <span class="nav-ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg></span><span class="nav-text">退出登录</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main">
+        <header class="header">
+            <div class="page-title" id="page-title">总览</div>
+            <div class="device-picker">
+                <span class="picker-label">设备</span>
+                <select id="device-select" onchange="onDeviceChange(this.value)"></select>
+                <span id="nav-status"></span>
+            </div>
+            <div class="header-actions">
+                <button class="header-icon-btn" onclick="showAlarmConfig()" title="报警配置">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+                <button class="header-icon-btn" onclick="showAlarmHistory()" title="报警记录">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="content">
+            <!-- 报警横幅（全局，所有页面可见，由 sensor_update 的 alarm 字段驱动） -->
+            <div class="alarm-banner-wrap">
+                <div class="alarm-banner" id="alarm-banner-list">⚠️ <span id="alarm-text-list"></span></div>
+            </div>
+
+            <!-- ==================== 总览页 ==================== -->
+            <div class="page active" id="page-overview">
+                <div class="overview-bar">
+                    <div class="ov-item ov-tank" onclick="openTankDetail(1)">
+                        <div class="ov-label">进水温度</div>
+                        <div class="ov-value num" id="ov-temp-in" style="color:var(--primary);">--°</div>
+                        <div class="ov-sub">水槽 01 · 查看详情 →</div>
+                    </div>
+                    <div class="ov-item ov-tank" onclick="openTankDetail(2)">
+                        <div class="ov-label">出水温度</div>
+                        <div class="ov-value num" id="ov-temp-out" style="color:#ff9500;">--°</div>
+                        <div class="ov-sub">水槽 02 · 查看详情 →</div>
+                    </div>
+                    <div class="ov-item">
+                        <div class="ov-label">管道压力</div>
+                        <div class="ov-value num" id="ov-pressure" style="color:var(--green);">-- kPa</div>
+                        <div class="ov-sub">上限 <span id="ov-press-high" class="num">--</span> kPa</div>
+                    </div>
+                    <div class="ov-item">
+                        <div class="ov-label">管道流量</div>
+                        <div class="ov-value num" id="ov-flow" style="color:var(--purple);">-- L/min</div>
+                        <div class="ov-sub">下限 <span id="ov-flow-low" class="num">--</span> L/min</div>
+                    </div>
+                </div>
+
+                <div class="judge-strip">
+                    <span class="j-icon" id="judge-icon-list">🤖</span>
+                    <div class="j-main">
+                        <div class="j-label">智能判定</div>
+                        <div class="j-time" id="judge-time-list">等待上报</div>
+                    </div>
+                    <span class="tag" id="judge-status-tag-list">--</span>
+                    <span class="tag" id="judge-action-tag-list">--</span>
+                    <button class="btn btn-primary" onclick="switchTab('judge')">查看判定 →</button>
+                </div>
+
+                <div class="card card-pad">
+                    <div class="card-title-row">
+                        <h3>📈 实时传感曲线</h3>
+                        <span style="font-size:11px;color:var(--text-secondary);">左轴:温度 · 右轴:流量/压力</span>
+                    </div>
+                    <div class="chart-box" id="chart-list"></div>
+                </div>
+            </div>
+
+            <!-- ==================== 详情页 ==================== -->
+            <div class="page" id="page-detail">
+                <button class="detail-back" onclick="backToList()">← 返回监测总览</button>
+
+                <div class="detail-hero" id="detail-hero">
+                    <div class="hero-label" id="hero-label">水槽水温</div>
+                    <div class="hero-temp num" id="hero-temp">--°</div>
+                    <div class="hero-time" id="hero-time"></div>
+                </div>
+
+                <div class="status-grid">
+                    <div class="status-card">
+                        <div class="sc-icon pump-icon">🔄</div>
+                        <div class="sc-info">
+                            <div class="sc-label">循环水泵</div>
+                            <div class="sc-value" id="detail-pump-status">已停止</div>
+                        </div>
+                        <span class="sc-status stopped" id="detail-pump-tag">已停止</span>
+                    </div>
+                    <div class="status-card">
+                        <div class="sc-icon heater-icon">🔥</div>
+                        <div class="sc-info">
+                            <div class="sc-label">加热模块</div>
+                            <div class="sc-value" id="detail-heater-status">已停止</div>
+                        </div>
+                        <span class="sc-status stopped" id="detail-heater-tag">已停止</span>
+                    </div>
+                    <div class="status-card">
+                        <div class="sc-icon pressure-icon">📊</div>
+                        <div class="sc-info">
+                            <div class="sc-label">管道压力</div>
+                            <div class="sc-value num" id="detail-pressure">-- kPa</div>
+                        </div>
+                    </div>
+                    <div class="status-card">
+                        <div class="sc-icon flow-icon">💧</div>
+                        <div class="sc-info">
+                            <div class="sc-label">管道流量</div>
+                            <div class="sc-value num" id="detail-flow">-- L/min</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-pad">
+                    <h3>🎮 设备控制</h3>
+                    <div class="ctrl-btns">
+                        <button class="ctrl-btn on-btn" onclick="ctrlPump('on')">▶ 启动水泵</button>
+                        <button class="ctrl-btn off-btn" onclick="ctrlPump('off')">⏹ 停止水泵</button>
+                        <button class="ctrl-btn amber-btn" onclick="ctrl('heater_on')">▶ 启动加热</button>
+                        <button class="ctrl-btn off-btn" onclick="ctrl('heater_off')">⏹ 停止加热</button>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(0,0,0,0.10);">
+                        <div>
+                            <div style="font-size:13px;font-weight:600;color:var(--text);">🤖 自动控制（温度闭环）</div>
+                            <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">温度低于下限自动加热、高于上限自动停止；安全联锁始终生效</div>
+                        </div>
+                        <button class="btn" id="auto-control-btn" onclick="toggleAutoControl()" style="min-width:90px;">已关闭</button>
+                    </div>
+                    <div class="pump-speed-box" style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(0,0,0,0.10);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                            <span style="font-size:13px;font-weight:600;color:var(--text);">💨 水泵流速调速（三挡）</span>
+                            <span style="font-size:13px;color:var(--green);font-weight:700;" id="pump-speed-val">100%</span>
+                        </div>
+                        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;" id="pump-speed-label">当前调节: 水泵1 (水槽1)</div>
+                        <input type="range" id="pump-speed-slider" min="0" max="100" step="50" value="100"
+                               oninput="pumpSpeedPreview(this.value)"
+                               onchange="ctrlPumpSpeed(this.value)"
+                               style="width:100%;accent-color:#10b981;">
+                        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-secondary);margin-top:4px;">
+                            <span>停</span><span>半速 50%</span><span>全速 100%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card card-pad">
+                    <h3>📈 温度历史曲线</h3>
+                    <div class="chart-box" id="chart-detail"></div>
+                </div>
+            </div>
+
+            <!-- ==================== 智能判定页 ==================== -->
+            <div class="page" id="page-judge">
+                <div class="card card-pad">
+                    <h3>🎯 当前判定</h3>
+                    <div class="judge-status-row">
+                        <div class="judge-ring" id="judge-ring">🤖</div>
+                        <div class="judge-main">
+                            <div class="judge-status-big" id="judge-status-big">等待上报</div>
+                            <div class="judge-msg-big" id="judge-msg-big">进入此页可手动上报或配置自动上报</div>
+                            <div class="judge-time-big" id="judge-time-big">--</div>
+                        </div>
+                        <div class="judge-action-big">
+                            <div style="font-size:11px;color:var(--text-secondary);font-weight:600;margin-bottom:4px;">建议动作</div>
+                            <span class="tag" id="judge-action-big-tag">--</span>
+                        </div>
+                    </div>
+                    <div class="local-judge" style="margin-top:14px;padding-top:12px;border-top:1px dashed rgba(0,0,0,0.10);display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <span class="tag tag-cyan">本地实时预览</span>
+                        <span style="font-size:12px;color:var(--text-secondary);">依据最新数据即时计算，无需上报</span>
+                        <span class="tag tag-gray" id="local-judge-status">--</span>
+                        <span class="tag tag-gray" id="local-judge-action">--</span>
+                    </div>
+                </div>
+
+                <div class="card card-pad">
+                    <h3>📏 阈值与实时值</h3>
+                    <div id="metric-bars">
+                        <div class="empty-row" style="color:var(--text-secondary);font-size:12px;">等待设备数据…</div>
+                    </div>
+                </div>
+
+                <div class="card card-pad">
+                    <div class="card-title-row">
+                        <h3>🎚️ 判定阈值（保存后判定服务立即生效）</h3>
+                        <button class="btn btn-green" onclick="saveJudgeThresholds()">💾 保存阈值</button>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group"><label>温度下限 (°C)</label><input type="number" id="jt-temp-low" value="43" step="0.5"></div>
+                        <div class="form-group"><label>温度上限 (°C)</label><input type="number" id="jt-temp-high" value="47" step="0.5"></div>
+                        <div class="form-group"><label>超温安全上限 (°C)</label><input type="number" id="jt-temp-safe" value="50" step="0.5"></div>
+                        <div class="form-group"><label>压力上限 (kPa)</label><input type="number" id="jt-pressure-high" value="15" step="0.1"></div>
+                        <div class="form-group"><label>流量下限 (L/min)</label><input type="number" id="jt-flow-low" value="0.05" step="0.01"></div>
+                    </div>
+                </div>
+
+                <div class="card card-pad">
+                    <div class="card-title-row">
+                        <h3>🔧 判定服务</h3>
+                        <span class="tag tag-cyan" id="judge-auto-tag">自动上报: 关</span>
+                    </div>
+                    <div class="form-group">
+                        <label>判定服务 URL</label>
+                        <input type="text" id="judge-api-url" placeholder="http://127.0.0.1:5000/judge">
+                    </div>
+                    <div class="form-inline">
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600;">
+                            <input type="checkbox" id="judge-auto-submit"> 自动上报
+                        </label>
+                        <span style="font-size:13px;color:var(--text-secondary);">间隔</span>
+                        <input type="number" id="judge-auto-interval" value="10" min="5" style="width:70px;padding:8px;text-align:center;border:1px solid rgba(0,0,0,0.12);border-radius:8px;">
+                        <span style="font-size:13px;color:var(--text-secondary);">秒</span>
+                    </div>
+                    <div class="form-inline" style="margin-top:6px;">
+                        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;font-weight:600;">
+                            <input type="checkbox" id="linkage-auto" onchange="toggleLinkageMode(this.checked)"> 自动联动
+                        </label>
+                    </div>
+                    <div class="modal-actions" style="justify-content:flex-start;margin-top:6px;">
+                        <button class="btn btn-primary" onclick="submitToJudge()">📤 立即上报</button>
+                        <button class="btn btn-green" onclick="saveJudgeConfig()">💾 保存配置</button>
+                    </div>
+                    <pre id="judge-result-content" style="display:none;margin-top:14px;padding:12px;background:#f8fafb;border-radius:10px;font-size:12px;max-height:200px;overflow:auto;white-space:pre-wrap;"></pre>
+                </div>
+
+                <div class="card card-pad">
+                    <div class="card-title-row">
+                        <h3>📋 判定记录</h3>
+                        <button class="btn btn-ghost" onclick="loadJudgeRecords()" style="padding:6px 12px;font-size:12px;">刷新</button>
+                    </div>
+                    <div class="form-inline" style="margin-bottom:12px;">
+                        <input type="datetime-local" id="jh-start" step="1" style="flex:1;min-width:130px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;font-size:13px;">
+                        <span style="font-size:12px;color:var(--text-secondary);">至</span>
+                        <input type="datetime-local" id="jh-end" step="1" style="flex:1;min-width:130px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;font-size:13px;">
+                        <button class="btn btn-primary" onclick="loadJudgeRecords()" style="padding:8px 14px;">查询</button>
+                    </div>
+                    <div class="table-wrap" style="max-height:320px;overflow:auto;">
+                        <table>
+                            <thead><tr><th>时间</th><th>进水</th><th>出水</th><th>压力</th><th>流量</th><th>判定</th><th>动作</th><th>联动</th></tr></thead>
+                            <tbody id="judge-records-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 历史查询页 ==================== -->
+            <div class="page" id="page-history">
+                <div class="card card-pad">
+                    <div class="card-title-row">
+                        <h3>📊 传感数据历史查询</h3>
+                        <span style="font-size:11px;color:var(--text-secondary);" id="history-count"></span>
+                    </div>
+                    <div class="hist-filters">
+                        <div class="form-group">
+                            <label>传感器</label>
+                            <select id="hs-sensor">
+                                <option value="temp_in">水槽01 · 进水温度</option>
+                                <option value="temp_out">水槽02 · 出水温度</option>
+                                <option value="flow">管道流量 (L/min)</option>
+                                <option value="pressure">管道压力 (kPa)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>开始时间</label>
+                            <input type="datetime-local" id="hs-start" step="1">
+                        </div>
+                        <div class="form-group">
+                            <label>结束时间</label>
+                            <input type="datetime-local" id="hs-end" step="1">
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+                        <button class="btn btn-ghost" onclick="quickRange('today')" style="padding:6px 12px;font-size:12px;">今天</button>
+                        <button class="btn btn-ghost" onclick="quickRange('1h')" style="padding:6px 12px;font-size:12px;">近1小时</button>
+                        <button class="btn btn-ghost" onclick="quickRange('3h')" style="padding:6px 12px;font-size:12px;">近3小时</button>
+                        <button class="btn btn-ghost" onclick="quickRange('6h')" style="padding:6px 12px;font-size:12px;">近6小时</button>
+                        <button class="btn btn-primary" onclick="loadHistoryQuery()" style="margin-left:auto;">🔍 查询</button>
+                    </div>
+                    <div class="hist-chart" id="chart-history"></div>
+                    <div class="table-wrap" style="max-height:260px;overflow:auto;">
+                        <table>
+                            <thead><tr><th>时间</th><th>传感器</th><th>数值</th><th>单位</th><th>事件</th><th>模式</th></tr></thead>
+                            <tbody id="history-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== 数据导出页 ==================== -->
+            <div class="page" id="page-devices">
+                <div class="card card-pad">
+                    <div class="card-title-row">
+                        <h3>📤 数据导出 / 报表</h3>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn btn-cyan" onclick="exportCsv()" style="padding:8px 14px;">导出 CSV</button>
+                        </div>
+                    </div>
+                    <div class="form-inline" style="margin-bottom:14px;">
+                        <input type="datetime-local" id="ex-start" step="1" style="flex:1;min-width:130px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;font-size:13px;">
+                        <span style="font-size:12px;color:var(--text-secondary);">至</span>
+                        <input type="datetime-local" id="ex-end" step="1" style="flex:1;min-width:130px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;font-size:13px;">
+                        <button class="btn btn-ghost" onclick="resetExportRange()" style="padding:8px 14px;">近 500 条</button>
+                    </div>
+                    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
+                        留空则导出最新记录；填写时间段按时间升序导出。「事件」列由报警记录回填（多个异常用 | 连接）。
+                    </div>
+                    <div id="daily-report" style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">
+                        <div class="empty-row" style="grid-column:1/-1;">加载日报中…</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- 移动端底部导航（窄屏显示，替代侧边栏） -->
+<nav class="mobile-nav">
+    <button class="mobile-nav-item active" data-page="overview" onclick="switchTab('overview')">
+        <span class="mobile-nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span>
+        <span class="mobile-nav-text">总览</span>
+    </button>
+    <button class="mobile-nav-item" data-page="judge" onclick="switchTab('judge')">
+        <span class="mobile-nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="10" y="10" width="4" height="4"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></span>
+        <span class="mobile-nav-text">判定</span>
+    </button>
+    <button class="mobile-nav-item" data-page="history" onclick="switchTab('history')">
+        <span class="mobile-nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg></span>
+        <span class="mobile-nav-text">历史</span>
+    </button>
+    <button class="mobile-nav-item" data-page="devices" onclick="switchTab('devices')">
+        <span class="mobile-nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg></span>
+        <span class="mobile-nav-text">导出</span>
+    </button>
+</nav>
+
+<!-- ==================== 报警配置弹窗 ==================== -->
+<div class="modal" id="alarm-modal">
+    <div class="modal-content">
+        <h2>⚙️ 报警配置</h2>
+        <div class="form-group"><label>温度上限 (°C)</label><input type="number" id="temp-high" value="50"></div>
+        <div class="form-group"><label>温度下限 (°C)</label><input type="number" id="temp-low" value="5"></div>
+        <div class="form-group"><label>压力上限 (kPa)</label><input type="number" id="pressure-high" value="15.0" step="0.1"></div>
+        <div class="form-group"><label>流量下限 (L/min)</label><input type="number" id="flow-low" value="0.05" step="0.01"></div>
+        <div class="form-group"><label>超温安全上限 (°C)</label><input type="number" id="temp-safe-high" value="50" step="0.1"></div>
+        <div class="modal-actions">
+            <button class="btn btn-primary" onclick="saveAlarmConfig()">保存</button>
+            <button class="btn btn-ghost" onclick="closeAlarmConfig()">取消</button>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 报警历史弹窗 ==================== -->
+<div class="modal" id="alarm-history-modal">
+    <div class="modal-content">
+        <h2>🚨 报警历史查询</h2>
+        <div class="form-inline" style="margin-bottom:14px;">
+            <input type="datetime-local" id="ah-start" step="1" style="flex:1;min-width:130px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;font-size:13px;">
+            <span style="font-size:12px;color:var(--text-secondary);">至</span>
+            <input type="datetime-local" id="ah-end" step="1" style="flex:1;min-width:130px;padding:8px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;font-size:13px;">
+            <button class="btn btn-primary" onclick="loadAlarmHistory()">查询</button>
+        </div>
+        <div class="table-wrap" style="max-height:320px;overflow:auto;">
+            <table>
+                <thead><tr><th>时间</th><th>报警类型</th><th>触发值</th><th>阈值</th><th>状态</th></tr></thead>
+                <tbody id="alarm-history-tbody"></tbody>
+            </table>
+        </div>
+        <div class="modal-actions"><button class="btn btn-ghost" onclick="closeAlarmHistory()">关闭</button></div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/js/config.js"></script>
+<script src="/static/app.js?v=20260919b"></script>
+</body>
+</html>
